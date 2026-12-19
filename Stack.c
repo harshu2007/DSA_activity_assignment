@@ -1,72 +1,106 @@
 #include <stdio.h>
-#define MAX 5
+#include <stdlib.h>
 
-int stack[MAX];
-int top = -1;
+struct Node {
+    int data;
+    struct Node *left, *right;
+    int leftThread, rightThread;
+};
 
-void push(int value)
-{
-    if (top == MAX - 1)
-        printf("Stack Overflow!\n");
-    else
-    {
-        stack[++top] = value;
-        printf("%d pushed into stack\n", value);
-    }
+struct Node* createNode(int value) {
+    struct Node* newNode =
+        (struct Node*)malloc(sizeof(struct Node));
+
+    newNode->data = value;
+    newNode->left = NULL;
+    newNode->right = NULL;
+    newNode->leftThread = 1;
+    newNode->rightThread = 1;
+
+    return newNode;
 }
 
-void pop()
-{
-    if (top == -1)
-        printf("Stack Underflow!\n");
-    else
-        printf("%d popped from stack\n", stack[top--]);
-}
+struct Node* insert(struct Node* root, int value) {
+    struct Node *parent = NULL, *current = root;
 
-void display()
-{
-    int i;
+    while (current != NULL) {
+        if (value == current->data)
+            return root;
 
-    if (top == -1)
-        printf("Stack is empty\n");
-    else
-    {
-        for (i = top; i >= 0; i--)
-            printf("%d\n", stack[i]);
-    }
-}
+        parent = current;
 
-int main()
-{
-    int choice, value;
-
-    while (1)
-    {
-        printf("\n1.Push  2.Pop  3.Display  4.Exit\n");
-        printf("Enter choice: ");
-        scanf("%d", &choice);
-
-        switch (choice)
-        {
-            case 1:
-                printf("Enter value: ");
-                scanf("%d", &value);
-                push(value);
+        if (value < current->data) {
+            if (current->leftThread == 0)
+                current = current->left;
+            else
                 break;
-
-            case 2:
-                pop();
+        } else {
+            if (current->rightThread == 0)
+                current = current->right;
+            else
                 break;
-
-            case 3:
-                display();
-                break;
-
-            case 4:
-                return 0;
-
-            default:
-                printf("Invalid choice\n");
         }
     }
+
+    struct Node* newNode = createNode(value);
+
+    if (parent == NULL) {
+        root = newNode;
+    } else if (value < parent->data) {
+        newNode->left = parent->left;
+        newNode->right = parent;
+        parent->leftThread = 0;
+        parent->left = newNode;
+    } else {
+        newNode->left = parent;
+        newNode->right = parent->right;
+        parent->rightThread = 0;
+        parent->right = newNode;
+    }
+
+    return root;
+}
+
+struct Node* leftMost(struct Node* node) {
+    if (node == NULL)
+        return NULL;
+
+    while (node->leftThread == 0)
+        node = node->left;
+
+    return node;
+}
+
+void inorder(struct Node* root) {
+    struct Node* current = leftMost(root);
+
+    while (current != NULL) {
+        printf("%d ", current->data);
+
+        if (current->rightThread == 1)
+            current = current->right;
+        else
+            current = leftMost(current->right);
+    }
+}
+
+int main() {
+    struct Node* root = NULL;
+    int n, value, i;
+
+    printf("Enter number of nodes: ");
+    scanf("%d", &n);
+
+    for (i = 0; i < n; i++) {
+        printf("Enter value: ");
+        scanf("%d", &value);
+        root = insert(root, value);
+    }
+
+    printf("\nInorder Traversal of Threaded Binary Tree:\n");
+    inorder(root);
+
+    printf("\n");
+
+    return 0;
 }
